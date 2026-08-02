@@ -1,0 +1,48 @@
+# Core dependencies
+# langchain (paquete base) es necesario: rag_system.py importa
+# langchain.prompts.ChatPromptTemplate
+langchain>=0.2.14
+langchain-cohere>=0.1.9
+langchain-qdrant>=0.1.3
+langchain-community>=0.2.12
+langchain-experimental>=0.0.65
+langchain-core>=0.2.34
+
+# Vector stores and embeddings
+qdrant-client>=1.10.1
+sentence-transformers>=3.0.1
+
+# Document processing
+pdfplumber>=0.11.2
+pypdf>=4.3.1
+
+# API and server
+fastapi>=0.111.1
+uvicorn[standard]>=0.30.5
+pydantic>=2.8.2
+python-multipart>=0.0.9
+
+# Environment and config
+python-dotenv>=1.0.1
+
+# Utils - Sin versiones específicas para evitar problemas de compilación
+numpy
+tqdm
+tenacity
+
+# Testing (optional but recommended)
+pytest
+pytest-cov
+pytest-mock
+pytest-asyncio
+
+# Development tools (optional)
+black
+flake8
+mypy
+ipython
+
+# Additional for better compatibility
+aiohttp
+requests
+urllib3

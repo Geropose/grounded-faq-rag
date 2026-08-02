@@ -1,0 +1,41 @@
+MIT License
+
+Copyright (c) 2026 Geronimo Pose
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Third-party components
+
+This repository contains no vendored or copied third-party source code. All
+external dependencies are installed through pip and remain under their own
+licenses (see `requirements.txt`). Notable runtime dependencies:
+
+- LangChain and its integration packages — MIT License
+- Qdrant client — Apache License 2.0
+- FastAPI, Pydantic, Uvicorn — MIT / BSD licenses
+- sentence-transformers — Apache License 2.0
+
+The embedding model `jinaai/jina-embeddings-v2-base-es` is downloaded at
+runtime from Hugging Face and is governed by its own model license, not by
+this MIT license. Check the model card before any commercial use.
+
+The Cohere chat model is accessed as a hosted API and is subject to Cohere's
+terms of service.

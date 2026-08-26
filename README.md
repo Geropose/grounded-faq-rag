@@ -12,16 +12,16 @@ Small businesses answer the same handful of questions all day — opening hours,
 
 This project is a retrieval-augmented assistant for a football pitch rental business that treats *refusing to answer* as the correct behaviour. A single plain-text or PDF file describes the venue; the system chunks it semantically, embeds it with a Spanish-specific model, and stores it in Qdrant. Every question is first matched against the index, and **if no chunk clears a similarity threshold the system returns a fixed "I don't have that information" message without ever calling the LLM** — which removes the hallucination path entirely and avoids paying for a generation that was going to be wrong. When context does clear the threshold, a restrictive system prompt plus two post-generation filters (language check and hedging check) guard the output. It answers in Argentine Spanish, using *voseo*, because that is how the customers write.
 
-The architecture is multi-tenant from the start: `MultiCanchaManager` gives each venue its own Qdrant collection and its own source document, with a JSON registry, lazy loading and the ability to deactivate a venue without dropping its index — so the same deployment can serve several businesses.
+The architecture is multi-tenant underneath: `MultiCanchaManager` gives each venue its own Qdrant collection and its own source document, with a JSON registry, lazy loading and deactivation that leaves the index intact. That layer is implemented and unit-tested; the two query interfaces in this repository each run against a single venue, so exposing it is the remaining work — described under [Architecture](#architecture).
 
-**Status: prototype, no longer developed.** It was built as an attempt at a small business venture that was abandoned before reaching production. The code runs and the design is complete, but it was never load-tested, never benchmarked, and never deployed. There are no performance metrics in this repository, and none are claimed.
+**Status: prototype, no longer developed.** It was built as an attempt at a small business venture that was abandoned before reaching production. The code runs, following the six defects documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §5 — two of which broke the primary query path — which were found by reading the source and fixed. The design has parts that were specified and never built; those are declared in §3.3 and §3.4. It was never load-tested, never benchmarked, and never deployed, so there are no performance metrics in this repository and none are claimed.
 
 ## Key Features
 
 - **Abstention before generation.** A similarity gate rejects out-of-scope questions *before* the LLM call, so the model is never given the opportunity to hallucinate an answer it has no source for.
   The score comparison behind this gate was corrected during the documentation audit, following `langchain-qdrant`'s documented contract for cosine collections, where the returned value is already a similarity rather than a distance. The fix has not been exercised against a live Qdrant instance, because none was available at the time of the audit.
 - **Spanish-first retrieval.** Uses `jina-embeddings-v2-base-es` rather than a multilingual default, and runs it on CPU so no GPU is needed.
-- **Semantic chunking.** Splits documents at embedding-distance breakpoints instead of fixed character counts, keeping related facts (all prices, all opening hours) inside a single chunk.
+- **Semantic chunking.** Splits documents at embedding-distance breakpoints instead of fixed character counts, with the aim of keeping related facts (all prices, all opening hours) inside a single chunk.
 - **Two output guards.** A word-boundary language check catches answers that drifted into English; a hedging check rejects answers containing uncertainty markers ("creo que", "posiblemente") and falls back to the safe message.
 
 ## Architecture
@@ -48,9 +48,11 @@ flowchart TD
         SEARCH["similarity_search_with_score<br/>k=5"]
         GATE{"max score >=<br/>threshold?"}
         FALLBACK["Fixed message:<br/>information not available"]
+        REPHRASE["Fixed message:<br/>please rephrase"]
         PROMPT["ChatPromptTemplate<br/>+ restrictive system prompt"]
         LLM["Cohere<br/>command-r-plus-08-2024<br/>temperature 0.3"]
-        GUARD{"Language check<br/>+ hedging check"}
+        LANG{"Language check"}
+        HEDGE{"Hedging check"}
         ANSWER["Answer to user"]
     end
 
@@ -60,9 +62,11 @@ flowchart TD
     SEARCH --> QDRANT
     QDRANT --> GATE
     GATE -- no --> FALLBACK
-    GATE -- yes --> PROMPT --> LLM --> GUARD
-    GUARD -- fails --> FALLBACK
-    GUARD -- passes --> ANSWER
+    GATE -- yes --> PROMPT --> LLM --> LANG
+    LANG -- drifted to English --> REPHRASE
+    LANG -- passes --> HEDGE
+    HEDGE -- hedging found --> FALLBACK
+    HEDGE -- passes --> ANSWER
 
     subgraph Interfaces
         CLI["Query CLI<br/>--modo cli"]
@@ -104,7 +108,7 @@ Two query interfaces — the interactive CLI (`--modo cli`) and the FastAPI serv
 | **Qdrant** | Vector store | First vector database the team could get working and reason about; cosine distance, one collection per tenant | Third-party (Apache-2.0), run via Docker |
 | **LangChain** (`-cohere`, `-qdrant`, `-community`, `-experimental`) | Loaders, `SemanticChunker`, prompt templating, vector-store adapter | Avoided writing glue for each provider; `SemanticChunker` was the specific draw | Third-party (MIT) |
 | **FastAPI + Uvicorn** | HTTP API | Async, automatic OpenAPI docs at `/docs`, Pydantic validation already in the stack | Third-party (MIT) |
-| **pytest** | Unit tests with mocked Qdrant/Cohere | Tests the retrieval and guard logic without network calls or API spend | Third-party (MIT) |
+| **pytest** | Unit tests of the output guards, the gate's control flow and the venue manager, with Qdrant and Cohere mocked | Exercises that logic without network calls or API spend. It is not system evaluation: there is no golden question set (ARCHITECTURE limitation #1), and the similarity test asserted the code's own assumption about Qdrant's score rather than Qdrant's contract, which is why §5.1 survived to the audit | Third-party (MIT) |
 | **`CanchaRAGSystem`, `MultiCanchaManager`, API layer, test suite** | The pipeline itself | — | **Original work in this repository** |
 
 No third-party source code is vendored into this repository; every dependency is installed via pip. See [LICENSE](LICENSE).
@@ -140,11 +144,13 @@ Run it:
 python main.py --modo cli
 ```
 
-The first run downloads the embedding model from Hugging Face and indexes `data/Info_cancha.txt`. Other modes:
+The first run downloads the embedding model from Hugging Face. CLI mode indexes `data/Info_cancha.txt` on every start, recreating the collection rather than appending to it, so each run is a clean rebuild. Other modes:
 
 ```bash
 python main.py --modo api --puerto 8000
 ```
+
+`uvicorn main:app` does not work: the app is built by a factory (`crear_servidor_api()`) rather than exposed as a module-level `app`, so the command above is the way to start the server.
 
 API endpoints: `GET /` (status), `POST /consultar` (ask a question), `POST /cargar_archivo` (re-index a document from `data/`), `GET /salud` (health check). Interactive docs at `http://localhost:8000/docs`.
 

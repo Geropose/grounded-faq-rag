@@ -16,6 +16,8 @@ The architecture is multi-tenant underneath: `MultiCanchaManager` gives each ven
 
 **Status: prototype, no longer developed.** It was built as an attempt at a small business venture that was abandoned before reaching production. The code runs, following the six defects documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §5 — two of which broke the primary query path — which were found by reading the source and fixed. The design has parts that were specified and never built; those are declared in §3.3 and §3.4. It was never load-tested, never benchmarked, and never deployed, so there are no performance metrics in this repository and none are claimed.
 
+**On this repository's history.** This repository is a curated republication of an earlier prototype. The code predates it; it was revisited, audited against the libraries' documented behaviour, and documented before publication — the six defects found in that pass are catalogued in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The commit history begins at publication rather than at development.
+
 ## Key Features
 
 - **Abstention before generation.** A similarity gate rejects out-of-scope questions *before* the LLM call, so the model is never given the opportunity to hallucinate an answer it has no source for.

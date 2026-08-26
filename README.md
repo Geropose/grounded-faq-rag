@@ -19,11 +19,10 @@ The architecture is multi-tenant from the start: `MultiCanchaManager` gives each
 ## Key Features
 
 - **Abstention before generation.** A similarity gate rejects out-of-scope questions *before* the LLM call, so the model is never given the opportunity to hallucinate an answer it has no source for.
+  The score comparison behind this gate was corrected during the documentation audit, following `langchain-qdrant`'s documented contract for cosine collections, where the returned value is already a similarity rather than a distance. The fix has not been exercised against a live Qdrant instance, because none was available at the time of the audit.
 - **Spanish-first retrieval.** Uses `jina-embeddings-v2-base-es` rather than a multilingual default, and runs it on CPU so no GPU is needed.
 - **Semantic chunking.** Splits documents at embedding-distance breakpoints instead of fixed character counts, keeping related facts (all prices, all opening hours) inside a single chunk.
-- **Multi-tenant by design.** One Qdrant collection per venue, persisted in a JSON registry, with lazy loading and activate/deactivate support.
 - **Two output guards.** A word-boundary language check catches answers that drifted into English; a hedging check rejects answers containing uncertainty markers ("creo que", "posiblemente") and falls back to the safe message.
-- **Three entry points from one codebase.** Interactive CLI, FastAPI server, and a multi-venue management CLI.
 
 ## Architecture
 
@@ -66,14 +65,15 @@ flowchart TD
     GUARD -- passes --> ANSWER
 
     subgraph Interfaces
-        CLI["CLI<br/>--modo cli"]
-        API["FastAPI<br/>--modo api"]
-        MULTI["Multi-venue CLI<br/>--modo multi"]
+        CLI["Query CLI<br/>--modo cli"]
+        API["Query API<br/>--modo api"]
+        MULTI["Admin CLI<br/>--modo multi"]
+        REGISTRY["Venue registry<br/>canchas_config.json"]
     end
 
     CLI --> Q
     API --> Q
-    MULTI --> Q
+    MULTI --> REGISTRY
 ```
 
 **Components**
@@ -85,6 +85,14 @@ flowchart TD
 | `src/multi_cancha_manager.py` — `MultiCanchaManager` | Multi-tenant layer. Maps venue names to Qdrant collections, persists a JSON registry, lazily instantiates one `CanchaRAGSystem` per venue. |
 | `data/Info_cancha.txt` | Sample knowledge base (fictional venue) used as the default document. |
 | `install_windows.py`, `fix_dependencies.py` | Windows setup helpers — install dependencies in an order that avoids native build failures. |
+
+**Entry points**
+
+Two query interfaces — the interactive CLI (`--modo cli`) and the FastAPI server (`--modo api`) — plus a multi-venue administration CLI (`--modo multi`). Both query interfaces run against a single venue; the administration CLI registers and lists venues but does not query them.
+
+**Multi-tenant layer**
+
+`MultiCanchaManager` gives each venue its own Qdrant collection and its own source document, persisted in a JSON registry, with lazy loading and activate/deactivate support. The layer is implemented and unit-tested; no query interface reaches it. `MultiCanchaManager.consultar()` answers a question against a named venue, and nothing calls it — `--modo multi` only registers venues, and there is no HTTP route for per-venue queries. A multi-venue FastAPI app existed at one point and was never wired into `main.py`. Exposing this layer is the project's largest open gap; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §3.3.
 
 ## Tech Stack
 

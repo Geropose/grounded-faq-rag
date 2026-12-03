@@ -10,21 +10,39 @@ A closed-domain RAG assistant for Spanish-language business FAQs, built so that 
 
 Small businesses answer the same handful of questions all day — opening hours, prices, whether the venue has parking. A generic LLM chatbot handles the phrasing well but fails the part that actually matters: if it doesn't know the price, it makes one up, and the business ends up honouring a number it never set.
 
-This project is a retrieval-augmented assistant for a football pitch rental business that treats *refusing to answer* as the correct behaviour. A single plain-text or PDF file describes the venue; the system chunks it semantically, embeds it with a Spanish-specific model, and stores it in Qdrant. Every question is first matched against the index, and **if no chunk clears a similarity threshold the system returns a fixed "I don't have that information" message without ever calling the LLM** — which removes the hallucination path entirely and avoids paying for a generation that was going to be wrong. When context does clear the threshold, a restrictive system prompt plus two post-generation filters (language check and hedging check) guard the output. It answers in Argentine Spanish, using *voseo*, because that is how the customers write.
+This project is a retrieval-augmented assistant for a football pitch rental business that treats *refusing to answer* as the correct behaviour. A single plain-text or PDF file describes the venue; the system splits it into one chunk per line, embeds it with a Spanish-specific model, and stores it in Qdrant. Every question is first matched against the index, and **if no chunk clears a similarity threshold the system returns a fixed "I don't have that information" message without ever calling the LLM** — which removes the hallucination path entirely and avoids paying for a generation that was going to be wrong. When context does clear the threshold, a restrictive system prompt plus two post-generation filters (language check and hedging check) guard the output. It answers in Argentine Spanish, using *voseo*, because that is how the customers write.
 
 The architecture is multi-tenant underneath: `MultiCanchaManager` gives each venue its own Qdrant collection and its own source document, with a JSON registry, lazy loading and deactivation that leaves the index intact. That layer is implemented and unit-tested; the two query interfaces in this repository each run against a single venue, so exposing it is the remaining work — described under [Architecture](#architecture).
 
-**Status: prototype, no longer developed.** It was built as an attempt at a small business venture that was abandoned before reaching production. The code runs, following the defects documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §5 — two of which broke the primary query path — which were found by reading the source and fixed. The design has parts that were specified and never built; those are declared in §3.3 and §3.4. It was never load-tested, never benchmarked, and never deployed, so there are no performance metrics in this repository and none are claimed.
+**Status: prototype, no longer developed.** It was built as an attempt at a small business venture that was abandoned before reaching production. The code runs, following the defects documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §5 — two of which broke the primary query path — which were found by reading the source and fixed. The design has parts that were specified and never built; those are declared in §3.3 and §3.4. It was never load-tested and never deployed. The one thing that is measured is the behaviour the project exists for — abstaining instead of inventing — on a small question set; see [Results](#results). No other performance metric is claimed.
 
-**On this repository's history.** This repository is a curated republication of an earlier prototype. The code predates it; it was revisited, audited against the libraries' documented behaviour, and documented before publication — the six defects found in that pass are catalogued in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The commit history begins at publication rather than at development.
+**On this repository's history.** This repository is a curated republication of an earlier prototype. The code predates it; it was revisited, audited against the libraries' documented behaviour, and documented before publication — the six defects found in that pass are catalogued in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), together with a seventh that only the later runtime evaluation could reveal. The commit history begins at publication rather than at development.
 
 ## Key Features
 
 - **Abstention before generation.** A similarity gate rejects out-of-scope questions *before* the LLM call, so the model is never given the opportunity to hallucinate an answer it has no source for.
-  The score comparison behind this gate was corrected during the documentation audit, following `langchain-qdrant`'s documented contract for cosine collections, where the returned value is already a similarity rather than a distance. The fix has not been exercised against a live Qdrant instance, because none was available at the time of the audit.
+  The score comparison behind this gate was corrected during the documentation audit, following `langchain-qdrant`'s documented contract for cosine collections, where the returned value is already a similarity rather than a distance. It has since been verified against a live Qdrant instance by recomputing the cosine from the stored vectors ([evidence](docs/evidence/QDRANT_SCORE_CHECK.md)). The threshold (0.55) was chosen on a dev question set by a written criterion, not by hand ([docs/EVALUATION.md](docs/EVALUATION.md)).
 - **Spanish-first retrieval.** Uses `jina-embeddings-v2-base-es` rather than a multilingual default, and runs it on CPU so no GPU is needed.
-- **Semantic chunking.** Splits documents at embedding-distance breakpoints instead of fixed character counts, with the aim of keeping related facts (all prices, all opening hours) inside a single chunk.
+- **Line chunking, chosen by measurement.** Each non-empty line of the document is one chunk, so a short question is compared against a single fact rather than a paragraph. It beat semantic and fixed-size chunking on the dev set. The original semantic chunker is still available (`chunking="semantic"`). The known cost is that a heading such as "Formas de pago:" is separated from the items below it ([where it fails](docs/EVALUATION.md#6-where-it-fails)).
 - **Two output guards.** A word-boundary language check catches answers that drifted into English; a hedging check rejects answers containing uncertainty markers ("creo que", "posiblemente") and falls back to the safe message.
+
+## Results
+
+Measured on 60 hand-written questions about the sample document, split 35 dev / 25 test. The chunking and the threshold were chosen on dev; the table is the test split. **This is a small set on a single document:** one question moves a rate by 6–14 points, and the test split has been looked at twice. The method, the dev results and real failure examples are in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+| Test split (line chunking, threshold 0.55) | Result |
+|---|---|
+| Answerable questions that pass the gate | 8/10 direct · 0/7 indirect (47% overall) |
+| Out-of-domain questions stopped by the gate | 7/8 |
+| Answers containing the correct fact, of those that reached the LLM | 7/8 |
+| Out-of-domain questions that reached the LLM and were still declined | 1/1 |
+| Output guards fired (language / hedging) | 0 / 0 |
+| LLM latency, median | 3.97 s |
+| Estimated cost per LLM call (list price) | USD 0.0013 |
+
+End to end, 7 of 17 answerable test questions got a correct answer, and all 8 out-of-domain questions ended in an abstention. No invented fact reached the user on the test split. The main failure is caution: indirect phrasings ("¿Hay dónde dejar el auto?") are refused at the gate. On dev, one invented answer did get through ([details](docs/EVALUATION.md#6-where-it-fails)).
+
+Every figure comes from [`scripts/eval_gate.py`](scripts/eval_gate.py) and [`scripts/eval_answers.py`](scripts/eval_answers.py); the outputs, per question, are in [`evals/results/`](evals/results/).
 
 ## Architecture
 
@@ -33,7 +51,7 @@ flowchart TD
     subgraph Ingestion
         DOC["Source document<br/>(.txt / .pdf)"]
         LOAD["TextLoader / PDFPlumberLoader"]
-        CHUNK["SemanticChunker<br/>(embedding-distance breakpoints)"]
+        CHUNK["Line chunking<br/>(one chunk per non-empty line)"]
         DOC --> LOAD --> CHUNK
     end
 
@@ -48,7 +66,7 @@ flowchart TD
     subgraph Query
         Q["User question"]
         SEARCH["similarity_search_with_score<br/>k=5"]
-        GATE{"max score >=<br/>threshold?"}
+        GATE{"max cosine >=<br/>0.55?"}
         FALLBACK["Fixed message:<br/>information not available"]
         REPHRASE["Fixed message:<br/>please rephrase"]
         PROMPT["ChatPromptTemplate<br/>+ restrictive system prompt"]
@@ -108,9 +126,9 @@ Two query interfaces — the interactive CLI (`--modo cli`) and the FastAPI serv
 | **Cohere `command-r-plus-08-2024`** | Answer generation | Had a free tier at the time and produced better Spanish output than the alternatives evaluated | Third-party hosted API |
 | **`jinaai/jina-embeddings-v2-base-es`** | Embeddings (768-dim) | Spanish-specific and small enough to run on CPU, which was the hardware constraint | Third-party model (own license) |
 | **Qdrant** | Vector store | First vector database the team could get working and reason about; cosine distance, one collection per tenant | Third-party (Apache-2.0), run via Docker |
-| **LangChain** (`-cohere`, `-qdrant`, `-community`, `-experimental`) | Loaders, `SemanticChunker`, prompt templating, vector-store adapter | Avoided writing glue for each provider; `SemanticChunker` was the specific draw | Third-party (MIT) |
+| **LangChain** (`-cohere`, `-qdrant`, `-community`, `-experimental`) | Loaders, `SemanticChunker` (optional), prompt templating, vector-store adapter | Avoided writing glue for each provider; `SemanticChunker` was the specific draw | Third-party (MIT) |
 | **FastAPI + Uvicorn** | HTTP API | Async, automatic OpenAPI docs at `/docs`, Pydantic validation already in the stack | Third-party (MIT) |
-| **pytest** | Unit tests of the output guards, the gate's control flow and the venue manager, with Qdrant and Cohere mocked | Exercises that logic without network calls or API spend. It is not system evaluation: there is no golden question set (ARCHITECTURE limitation #1), and the similarity test asserted the code's own assumption about Qdrant's score rather than Qdrant's contract, which is why §5.1 survived to the audit | Third-party (MIT) |
+| **pytest** | Unit tests of the output guards, the gate's control flow and the venue manager, with Qdrant and Cohere mocked | Exercises that logic without network calls or API spend. The unit tests are not system evaluation — the similarity test asserted the code's own assumption about Qdrant's score rather than Qdrant's contract, which is why §5.1 survived to the audit. System behaviour is measured separately by the eval scripts ([docs/EVALUATION.md](docs/EVALUATION.md)), whose scoring logic has its own tests that run in CI | Third-party (MIT) |
 | **`CanchaRAGSystem`, `MultiCanchaManager`, API layer, test suite** | The pipeline itself | — | **Original work in this repository** |
 
 No third-party source code is vendored into this repository; every dependency is installed via pip. See [LICENSE](LICENSE).
@@ -156,11 +174,19 @@ python main.py --modo api --puerto 8000
 
 API endpoints: `GET /` (status), `POST /consultar` (ask a question), `POST /cargar_archivo` (re-index a document from `data/`), `GET /salud` (health check). Interactive docs at `http://localhost:8000/docs`.
 
-Tests (no Qdrant or API key needed — external services are mocked):
+Tests (no API key needed — Cohere is mocked; the one integration test is skipped when Qdrant is not running):
 
 ```bash
 pytest
 ```
+
+The evaluation harness's own logic runs with nothing but pytest installed, and is what CI runs:
+
+```bash
+pytest tests/test_eval_harness.py
+```
+
+Re-running the evaluation itself is described in [docs/EVALUATION.md §7](docs/EVALUATION.md#7-how-to-reproduce).
 
 ## Project Structure
 
@@ -173,12 +199,27 @@ pytest
 ├── data/
 │   └── Info_cancha.txt           # Sample knowledge base (fictional venue)
 ├── tests/
-│   └── test_rag_system.py        # Unit tests with mocked Qdrant and Cohere
+│   ├── test_rag_system.py        # Unit tests with mocked Qdrant and Cohere
+│   └── test_eval_harness.py      # Tests of the evaluation scoring logic (run in CI)
+├── evals/
+│   ├── questions.jsonl           # 60 labelled questions, dev/test split
+│   ├── gate_metrics.py           # Gate sweep and threshold selection (pure logic)
+│   ├── answer_metrics.py         # Answer scoring (pure logic)
+│   ├── pinned_embeddings.py      # Builds the system for the eval scripts
+│   └── results/                  # Every eval output, per question and summarised
+├── scripts/
+│   ├── split_questions.py        # Validates labels and assigns the dev/test split
+│   ├── eval_gate.py              # Gate evaluation, no LLM
+│   ├── eval_answers.py           # Answer evaluation, calls Cohere
+│   └── verify_qdrant_score.py    # Runtime check of the similarity score
 ├── docs/
 │   ├── ARCHITECTURE.md           # Deep technical dive, ADRs, known limitations
+│   ├── EVALUATION.md             # Method, results and failure examples
+│   ├── evidence/                 # Runtime evidence (score check)
 │   └── SETUP.md                  # Detailed installation and configuration
 ├── install_windows.py            # Windows dependency installer (ordered, avoids build errors)
 ├── fix_dependencies.py           # Repairs a known LangChain/HuggingFace install conflict
+├── .github/workflows/tests.yml   # CI: eval-harness tests
 ├── requirements.txt
 ├── pytest.ini
 └── .env.example

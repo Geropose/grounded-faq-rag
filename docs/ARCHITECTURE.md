@@ -80,7 +80,7 @@ The whole pipeline. Technology: LangChain, Qdrant, Cohere, sentence-transformers
 
 **`load_and_index_document(file_path, recreate_collection=False)`**
 
-Input a `.txt` or `.pdf`; output an indexed Qdrant collection. Picks `PDFPlumberLoader` or `TextLoader` by extension, splits with `SemanticChunker` (percentile breakpoint at 70), embeds, and upserts. With `recreate_collection=True` it drops and recreates the collection first — a full rebuild, not an incremental update.
+Input a `.txt` or `.pdf`; output an indexed Qdrant collection. Picks `PDFPlumberLoader` or `TextLoader` by extension, splits it — one chunk per non-empty line by default (`chunking="line"`), or with `SemanticChunker` (percentile breakpoint at 70) when `chunking="semantic"` — embeds, and upserts. With `recreate_collection=True` it drops and recreates the collection first — a full rebuild, not an incremental update.
 
 **`_search_relevant_context(query, k=5)`**
 
@@ -132,7 +132,7 @@ Two properties worth noting:
 
 ### 3.1 Indexing — **fully functional**
 
-`data/Info_cancha.txt` → loader → `SemanticChunker` → 768-dim embeddings → Qdrant upsert. Triggered on CLI startup (`recreate_collection=True`, a clean rebuild every run), on API startup (append mode), and on `POST /cargar_archivo`.
+`data/Info_cancha.txt` → loader → line chunking (or `SemanticChunker`) → 768-dim embeddings → Qdrant upsert. Triggered on CLI startup (`recreate_collection=True`, a clean rebuild every run), on API startup (append mode), and on `POST /cargar_archivo`.
 
 ### 3.2 Single-venue query — **fully functional**
 
@@ -176,7 +176,7 @@ Each ADR is tagged **[Confirmed]** when the reasoning comes from the author dire
 
 *Rationale.* It was Spanish-specific and small enough to run locally on CPU, which was the binding constraint.
 
-*Trade-offs.* CPU embedding is slow — it is the bottleneck of both indexing and every query, since the question is embedded on the request path. The model is downloaded from Hugging Face at construction time, so the first run needs network access and there is no offline path. The 768 dimension is hard-coded to match, so changing the model means changing the collection config.
+*Trade-offs.* CPU embedding is slow — it is the bottleneck of both indexing and every query, since the question is embedded on the request path. The model is downloaded from Hugging Face at construction time, so the first run needs network access and there is no offline path. The 768 dimension is hard-coded to match, so changing the model means changing the collection config. The model also needs `trust_remote_code=True`, which runs Python code from a second Hugging Face repository; both revisions are pinned in `src/rag_system.py` (see §5.7).
 
 ### ADR-003 — Qdrant as the vector store **[Confirmed]**
 
@@ -200,7 +200,7 @@ Each ADR is tagged **[Confirmed]** when the reasoning comes from the author dire
 
 *Rationale (inferred).* The threshold check in `answer_question` runs before the model call, and the fallback string is identical to the one the system prompt instructs the model to produce — so the deterministic path and the model path agree by construction. Skipping the call also means an out-of-scope question costs nothing.
 
-*Trade-offs.* Sets a hard ceiling on recall: a correctly-answerable question phrased unlike its source text is refused. For this domain that is the right direction to fail in, but it makes the threshold the single most sensitive parameter in the system, and it is tuned by hand.
+*Trade-offs.* Sets a hard ceiling on recall: a correctly-answerable question phrased unlike its source text is refused. For this domain that is the right direction to fail in, but it makes the threshold the single most sensitive parameter in the system. It was originally tuned by hand; it is now chosen on a dev question set by a written criterion ([EVALUATION.md §4](EVALUATION.md#4-choosing-the-threshold-dev-only)), and the measured recall ceiling is real: on the test split 0 of 7 indirectly-phrased answerable questions pass the gate.
 
 ### ADR-005 — Semantic chunking over fixed-size chunking **[Inferred]**
 
@@ -213,6 +213,8 @@ Each ADR is tagged **[Confirmed]** when the reasoning comes from the author dire
 *Rationale (inferred).* On a document like this a fixed window will cut a price list in half, and half a price list retrieved in isolation is exactly the input that produces a confidently wrong answer. Splitting on embedding-distance breakpoints keeps a topic together.
 
 *Trade-offs.* It embeds every sentence just to decide where to split, which on CPU makes indexing markedly slower. It is also in `langchain-experimental` — an unstable API for a load-bearing component. And it is the least predictable part of the pipeline: chunk count depends on the document's internal structure, so it cannot be reasoned about without running it.
+
+*Superseded by measurement.* When run, it produced 5 chunks of 258–1,821 characters for the sample document. A short question compared against a long chunk scores low whether or not the answer is inside, so on the dev question set no threshold gave both zero out-of-domain leaks and useful recall (best: 21%). One chunk per line gave 67% on dev with zero leaks and became the default; `SemanticChunker` remains available as `chunking="semantic"`. The fear behind this ADR — a fact separated from its context — did materialise, in a different form: a heading such as "Formas de pago:" ends up in a chunk without its items ([EVALUATION.md §6](EVALUATION.md#6-where-it-fails)).
 
 ### ADR-006 — One Qdrant collection per venue **[Inferred]**
 
@@ -240,9 +242,9 @@ Each ADR is tagged **[Confirmed]** when the reasoning comes from the author dire
 
 ## 5. Defects found and fixed during documentation
 
-These were found by reading the code while writing this document. They are recorded because how they were found is more interesting than the fixes.
+§5.1–§5.6 were found by reading the code while writing this document; §5.7 was found later, by running it. They are recorded because how they were found is more interesting than the fixes.
 
-### 5.1 Inverted similarity ranking — *fixed, not verified at runtime*
+### 5.1 Inverted similarity ranking — *fixed, verified at runtime*
 
 `_search_relevant_context` treated the value from `similarity_search_with_score` as a **distance** and converted it with `similarity = 1 - (distance / 2)`. With `Distance.COSINE`, `langchain-qdrant` returns Qdrant's native score, which is already a similarity — higher is better.
 
@@ -250,7 +252,7 @@ The conversion inverts the ranking. A perfect match scoring `1.0` becomes `0.5`,
 
 It went unnoticed because the unit test encoded the same wrong assumption — it fed a low number as "low distance = high similarity" and passed. A test written from the same misunderstanding as the code confirms the misunderstanding.
 
-The fix uses the score directly. **This has not been confirmed against a live Qdrant instance**, as no Docker host or API key is available; it rests on the library's documented semantics. Anyone reviving this project should verify it first.
+The fix uses the score directly. When this section was first written it rested only on the library's documented semantics, because no Qdrant instance was available. It has since been verified against a live Qdrant (server 1.20.3): the returned score equals the cosine recomputed by hand from the stored vectors, to within 1e-7, and results come back in descending order ([evidence](evidence/QDRANT_SCORE_CHECK.md)). That run is also what exposed §5.7.
 
 ### 5.2 Language filter with a high false-positive rate — *fixed*
 
@@ -280,14 +282,22 @@ The endpoint accepted an arbitrary filesystem path and passed it to the loader, 
 
 CORS was configured as `allow_origins=["*"]` together with `allow_credentials=True`, a combination browsers reject. `client.recreate_collection()` has been deprecated since `qdrant-client` 1.11 and was replaced with an explicit exists/delete/create. `validate_response()` was implemented and unit-tested but never called from `answer_question()` — it is now wired into the response path.
 
+### 5.7 Embedding model loaded with random weights — *fixed, verified at runtime*
+
+`HuggingFaceEmbeddings(model_name="jinaai/jina-embeddings-v2-base-es")` was called without `trust_remote_code=True`. The model's architecture (JinaBert, with ALiBi attention) lives as Python code in a separate Hugging Face repository, and without that flag `transformers` falls back to a generic `BertModel`. It warns that dozens of layers "are newly initialized", then proceeds. Every embedding was the output of a partly random network.
+
+The symptom was invisible in use. The semantic chunker produced 5 chunks and retrieval asks for the top 5, so every question received the whole document as context whatever the ranking, and the model could still answer. Only the scores gave it away: "¿Cuál es la capital de Mongolia?" scored 0.59–0.66 against the venue document, **higher** than "¿Cuánto sale alquilar la cancha de fútbol 5?" at 0.55–0.59. No threshold can separate those, so the gate — the system's core idea — could not have worked at any setting.
+
+Reading the code could not have caught this; the call looks correct. It was found by the first run that printed scores for obviously relevant and obviously absurd questions side by side ([evidence](evidence/QDRANT_SCORE_CHECK.md)). The fix passes `trust_remote_code=True` with both the model revision and the remote-code revision pinned, so no unreviewed code is downloaded later. With it, obvious questions score 0.33–0.53 and absurd ones 0.04–0.16. `transformers` is capped below 5 in `requirements.txt` because version 5 rejects the remote code's attention setting.
+
 ---
 
 ## 6. Known limitations
 
 **Retrieval and quality**
 
-1. **No evaluation.** No golden question set, no retrieval metrics, no regression harness. Every quality claim about this system, including the threshold value, rests on informal manual testing. This is the most serious gap: the project's entire premise is answer reliability, and reliability is not measured.
-2. **The threshold is a hand-tuned magic number**, and inconsistent — `0.7` as the class default, `0.65` in the CLI and in the multi-venue manager, with no record of why they differ.
+1. **A small evaluation, on one document.** There is now a labelled question set (60 questions, dev/test) and scripts that measure the gate and the answers ([EVALUATION.md](EVALUATION.md)). It is small — one question moves a test rate by 6–14 points — and every question is about the same sample document, so it says how this system behaves on that document, not in general. The test split has also been looked at twice (disclosed in EVALUATION.md §5.1).
+2. **The gate refuses most indirect questions.** The threshold (0.55, a single default in `src/rag_system.py`) was chosen on dev to let zero out-of-domain questions through, and that costs recall: on test, 0 of 7 paraphrased or slangy answerable questions pass. Formerly this item read "a hand-tuned magic number, `0.7` in the class and `0.65` in the CLI and manager"; both are gone, and on dev those values refused every answerable question.
 3. **No conversational memory.** Every question is independent. "And how much for that one?" cannot work. An earlier internal note flagged this explicitly as a known weakness of the chosen model setup.
 4. **No citations.** Chunks are numbered `[Fragmento N]` in the prompt but nothing is returned to the user, so an answer cannot be traced to its source line.
 5. **The hedging filter is a blunt instrument.** A legitimately qualified answer ("the price *probably* changes on holidays — check with us") is discarded rather than surfaced.
@@ -302,13 +312,13 @@ CORS was configured as `allow_origins=["*"]` together with `allow_credentials=Tr
 
 **Operational**
 
-11. **No CI, no Dockerfile, no compose file.** The project needs Docker to run but does not ship the orchestration for it.
+11. **No Dockerfile, no compose file, and CI covers only the evaluation harness.** The project needs Docker to run but does not ship the orchestration for it. CI runs the harness's pure-logic tests; the pipeline's own tests need the embedding model and run locally only.
 12. **No structured logging, no request tracing, no token accounting** — so the cost argument for the abstention gate cannot actually be substantiated with data.
 13. **Windows-only install helpers**, undeclared as such, drifting from `requirements.txt`.
 
 ## 7. What I would do differently
 
-- **Build the eval set first.** Twenty or thirty real questions with expected answers, including the ones that *must* be refused, before tuning anything. The threshold would then be a measured choice rather than a guess, and §5.1 and §5.3 would have been caught in an afternoon instead of surviving to the archive.
+- **Build the eval set first.** Twenty or thirty real questions with expected answers, including the ones that *must* be refused, before tuning anything. The threshold would then be a measured choice rather than a guess, and §5.1 and §5.3 would have been caught in an afternoon instead of surviving to the archive. When the eval set was eventually built, the very first run found §5.7 — a defect that had made the gate meaningless for the project's whole life.
 - **Never write a test from the same assumption as the code.** The similarity test asserted the implementation's belief about Qdrant, not Qdrant's actual contract. One integration test against a real instance would have exposed it.
 - **Make the abstention path observable.** Log every refusal with its score and question. That turns the refusal rate into the product's key metric — the one number that tells you whether the threshold is set right — instead of an invisible behaviour.
 - **Share one embedding model across tenants**, injected into the manager rather than constructed per system.

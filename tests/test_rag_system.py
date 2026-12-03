@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch, MagicMock
 from langchain_core.messages import HumanMessage
 
 # Importaciones ajustadas para el paquete src
-from src.rag_system import CanchaRAGSystem
+from src.rag_system import CanchaRAGSystem, DEFAULT_SIMILARITY_THRESHOLD
 
 
 # Fixtures
@@ -51,6 +51,12 @@ def mock_qdrant_client():
     with patch('src.rag_system.QdrantClient') as mock:
         client = MagicMock()
         client.get_collections.return_value.collections = []
+        # langchain-qdrant >= 1.x valida la colección existente al construir el
+        # vector store: el mock tiene que describir una colección compatible.
+        from qdrant_client.models import Distance
+        vectors = client.get_collection.return_value.config.params.vectors
+        vectors.size = 768
+        vectors.distance = Distance.COSINE
         mock.return_value = client
         yield client
 
@@ -60,7 +66,10 @@ def sistema_rag(mock_qdrant_client):
     """Crea una instancia del sistema RAG con mocks."""
     with patch.dict('os.environ', {'SECRET_KEY_COHERE': 'test_key'}):
         sistema = CanchaRAGSystem(collection_name="test_collection")
-        return sistema
+    # ChatCohere es un modelo pydantic: langchain-cohere >= 0.4 no deja
+    # parchear `invoke` en la instancia. Se reemplaza por un mock.
+    sistema.model = MagicMock()
+    return sistema
 
 
 class TestCanchaRAGSystem:
@@ -69,7 +78,8 @@ class TestCanchaRAGSystem:
     def test_inicializacion(self, sistema_rag):
         """Test de inicialización correcta del sistema."""
         assert sistema_rag.collection_name == "test_collection"
-        assert sistema_rag.similarity_threshold == 0.7
+        assert sistema_rag.similarity_threshold == DEFAULT_SIMILARITY_THRESHOLD
+        assert sistema_rag.chunking == "line"
         assert sistema_rag.api_key_cohere == "test_key"
     
     def test_inicializacion_sin_api_key(self, mock_qdrant_client):

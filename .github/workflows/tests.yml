@@ -1,0 +1,24 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  eval-harness:
+    # Solo la lógica del harness de evaluación: no necesita Qdrant, ni el modelo
+    # de embeddings (torch + descarga de Hugging Face), ni la clave de Cohere.
+    # tests/test_rag_system.py carga el modelo real y queda para correr local.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - run: python scripts/split_questions.py --check
+      - run: pytest -q tests/test_eval_harness.py

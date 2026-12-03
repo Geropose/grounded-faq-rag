@@ -41,10 +41,9 @@ def cli_interactivo(archivo_cancha: str = "data/Info_cancha.txt"):
     
     try:
         # Inicializar sistema
-        sistema = CanchaRAGSystem(
-            collection_name="cancha_principal",
-            similarity_threshold=0.65
-        )
+        # Umbral y chunking: los valores por defecto de CanchaRAGSystem,
+        # elegidos con el eval (docs/EVALUATION.md).
+        sistema = CanchaRAGSystem(collection_name="cancha_principal")
         
         # Cargar documento
         print("⏳ Indexando documento...")

@@ -177,10 +177,13 @@ python fix_dependencies.py
 It reinstalls the base packages in a working order and reports which imports resolve. Note that `requirements.txt` deliberately includes the base `langchain` package — `src/rag_system.py` imports `ChatPromptTemplate` from it. Do not uninstall it.
 
 **First run hangs for a long time**
-It is downloading `jinaai/jina-embeddings-v2-base-es` from Hugging Face, and then embedding every sentence in the document to decide chunk boundaries — on CPU. Subsequent runs use the cached model but still re-embed the document in CLI mode.
+It is downloading `jinaai/jina-embeddings-v2-base-es` and its pinned remote code from Hugging Face, then embedding every line of the document on CPU. Subsequent runs use the cached model but still re-embed the document in CLI mode. With `chunking="semantic"` indexing is slower, because every sentence is embedded to decide chunk boundaries.
 
 **The assistant refuses questions it should be able to answer**
-The similarity threshold is too high for your document. Lower it when instantiating: `CanchaRAGSystem(similarity_threshold=0.5)`. This is a hand-tuned value with no evaluation behind it; see [ARCHITECTURE.md §6](ARCHITECTURE.md#6-known-limitations).
+Expected for indirectly phrased questions: the default threshold (0.55) was chosen to let no out-of-domain question through on the evaluation set, and on the test split it refuses most paraphrased questions ([EVALUATION.md](EVALUATION.md)). It was chosen for `data/Info_cancha.txt`; with a different document, re-run the gate evaluation rather than guess. To trade safety for recall anyway: `CanchaRAGSystem(similarity_threshold=0.5)`.
+
+**Log says "Some weights of BertModel were not initialized"**
+The embedding model was loaded without its remote code, and its scores are meaningless ([ARCHITECTURE.md §5.7](ARCHITECTURE.md#57-embedding-model-loaded-with-random-weights--fixed-verified-at-runtime)). `src/rag_system.py` passes `trust_remote_code=True`; check that `transformers` is below 5, as `requirements.txt` requires.
 
 **Answers come back as "hubo un error... ¿Podrías reformularla?"**
 That is the language guard rejecting the model's output. If it fires on valid Spanish, the heuristic in `_looks_like_english` is misfiring — it requires two distinct English word matches, so this should be rare.

@@ -1,0 +1,287 @@
+{
+  "generated_at": "2026-12-02T21:17:12+00:00",
+  "versions": {
+    "langchain-qdrant": "1.2.0",
+    "qdrant-client": "1.15.1",
+    "langchain-experimental": "0.4.2",
+    "sentence-transformers": "3.4.1",
+    "transformers": "4.57.6",
+    "torch": "2.15.0"
+  },
+  "embeddings_load": "trust-remote-code",
+  "pinned_revisions": {
+    "model": "8e2d780d8fd38f81ca9123ee28e4c5a968aaf21e",
+    "code": "d7eb81eb85ad2ef05cf3954e614c4fb6c9a898ce"
+  },
+  "embedding_model_class": "JinaBertModel",
+  "qdrant_server": "http://localhost:6333",
+  "collection": "verify_score_cancha",
+  "collection_distance": "Cosine",
+  "n_chunks": 5,
+  "stored_vector_norms": {
+    "min": 0.9999999577803438,
+    "max": 1.000000089751211
+  },
+  "k": 5,
+  "checks": {
+    "score_equals_manual_cosine_max_abs_diff": 4.8321292522857107e-08,
+    "results_sorted_by_score_descending": true,
+    "min_top_score_obvious": 0.3267166,
+    "max_top_score_absurd": 0.15935999,
+    "obvious_all_above_absurd": true
+  },
+  "questions": [
+    {
+      "group": "obvious",
+      "question": "¿Cuánto sale alquilar la cancha de fútbol 5?",
+      "max_score": 0.5303451,
+      "hits": [
+        {
+          "point_id": "d0b64956-128c-4a49-9f43-6dd82d45f9df",
+          "langchain_score": 0.5303451,
+          "manual_cosine": 0.5303450615670793,
+          "abs_diff": 3.843292073479887e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "d727a581-49d6-4c00-abdc-412881dbc8ef",
+          "langchain_score": 0.4724344,
+          "manual_cosine": 0.4724343926236666,
+          "abs_diff": 7.376333377440147e-09,
+          "chunk_preview": "Y si el dia esta feo, no te preocupes, la mitad de nuestras canchas son techadas, brindand"
+        },
+        {
+          "point_id": "ed231f4c-2bc1-4b1e-bc48-ea3f452eae17",
+          "langchain_score": 0.32537538,
+          "manual_cosine": 0.32537533167870747,
+          "abs_diff": 4.8321292522857107e-08,
+          "chunk_preview": "Si queres ser parte de la organizacio de un torneo de futbol y nos seleccionas como una de"
+        },
+        {
+          "point_id": "32c7d989-91a6-4129-b991-8961f898ac0b",
+          "langchain_score": 0.22883129,
+          "manual_cosine": 0.22883125279076885,
+          "abs_diff": 3.720923114070018e-08,
+          "chunk_preview": "- \"El área para familias y niños es fantástica, mis hijos siempre quieren volver.\" – Laura"
+        },
+        {
+          "point_id": "3cf2ec93-ec2a-47c2-aea5-3bcfc21deb13",
+          "langchain_score": 0.21554957,
+          "manual_cosine": 0.21554954035347426,
+          "abs_diff": 2.9646525734339235e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        }
+      ]
+    },
+    {
+      "group": "obvious",
+      "question": "¿En qué horario abren los sábados?",
+      "max_score": 0.37846196,
+      "hits": [
+        {
+          "point_id": "d727a581-49d6-4c00-abdc-412881dbc8ef",
+          "langchain_score": 0.37846196,
+          "manual_cosine": 0.37846200440406447,
+          "abs_diff": 4.440406448091849e-08,
+          "chunk_preview": "Y si el dia esta feo, no te preocupes, la mitad de nuestras canchas son techadas, brindand"
+        },
+        {
+          "point_id": "d0b64956-128c-4a49-9f43-6dd82d45f9df",
+          "langchain_score": 0.2043818,
+          "manual_cosine": 0.20438178917891694,
+          "abs_diff": 1.0821083057388492e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "3cf2ec93-ec2a-47c2-aea5-3bcfc21deb13",
+          "langchain_score": 0.15772633,
+          "manual_cosine": 0.15772632115496835,
+          "abs_diff": 8.845031651549817e-09,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "32c7d989-91a6-4129-b991-8961f898ac0b",
+          "langchain_score": 0.13881508,
+          "manual_cosine": 0.13881505917819145,
+          "abs_diff": 2.082180855511595e-08,
+          "chunk_preview": "- \"El área para familias y niños es fantástica, mis hijos siempre quieren volver.\" – Laura"
+        },
+        {
+          "point_id": "ed231f4c-2bc1-4b1e-bc48-ea3f452eae17",
+          "langchain_score": 0.09835239,
+          "manual_cosine": 0.09835238757366639,
+          "abs_diff": 2.42633360625355e-09,
+          "chunk_preview": "Si queres ser parte de la organizacio de un torneo de futbol y nos seleccionas como una de"
+        }
+      ]
+    },
+    {
+      "group": "obvious",
+      "question": "¿Los vestuarios tienen duchas con agua caliente?",
+      "max_score": 0.3267166,
+      "hits": [
+        {
+          "point_id": "d727a581-49d6-4c00-abdc-412881dbc8ef",
+          "langchain_score": 0.3267166,
+          "manual_cosine": 0.3267166105463689,
+          "abs_diff": 1.0546368889308155e-08,
+          "chunk_preview": "Y si el dia esta feo, no te preocupes, la mitad de nuestras canchas son techadas, brindand"
+        },
+        {
+          "point_id": "d0b64956-128c-4a49-9f43-6dd82d45f9df",
+          "langchain_score": 0.20251283,
+          "manual_cosine": 0.20251281839658125,
+          "abs_diff": 1.1603418753614037e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "ed231f4c-2bc1-4b1e-bc48-ea3f452eae17",
+          "langchain_score": 0.15686646,
+          "manual_cosine": 0.15686646784749836,
+          "abs_diff": 7.847498345592285e-09,
+          "chunk_preview": "Si queres ser parte de la organizacio de un torneo de futbol y nos seleccionas como una de"
+        },
+        {
+          "point_id": "32c7d989-91a6-4129-b991-8961f898ac0b",
+          "langchain_score": 0.13802783,
+          "manual_cosine": 0.1380278191133157,
+          "abs_diff": 1.0886684304045602e-08,
+          "chunk_preview": "- \"El área para familias y niños es fantástica, mis hijos siempre quieren volver.\" – Laura"
+        },
+        {
+          "point_id": "3cf2ec93-ec2a-47c2-aea5-3bcfc21deb13",
+          "langchain_score": 0.082879975,
+          "manual_cosine": 0.08287996778187244,
+          "abs_diff": 7.218127553998421e-09,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        }
+      ]
+    },
+    {
+      "group": "absurd",
+      "question": "¿Cuál es la capital de Mongolia?",
+      "max_score": 0.043547098,
+      "hits": [
+        {
+          "point_id": "32c7d989-91a6-4129-b991-8961f898ac0b",
+          "langchain_score": 0.043547098,
+          "manual_cosine": 0.04354709701859757,
+          "abs_diff": 9.814024315435432e-10,
+          "chunk_preview": "- \"El área para familias y niños es fantástica, mis hijos siempre quieren volver.\" – Laura"
+        },
+        {
+          "point_id": "ed231f4c-2bc1-4b1e-bc48-ea3f452eae17",
+          "langchain_score": 0.02802378,
+          "manual_cosine": 0.028023770577617124,
+          "abs_diff": 9.422382877405377e-09,
+          "chunk_preview": "Si queres ser parte de la organizacio de un torneo de futbol y nos seleccionas como una de"
+        },
+        {
+          "point_id": "3cf2ec93-ec2a-47c2-aea5-3bcfc21deb13",
+          "langchain_score": -1.3412908e-05,
+          "manual_cosine": -1.3414078994960496e-05,
+          "abs_diff": 1.17099496049609e-09,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "d727a581-49d6-4c00-abdc-412881dbc8ef",
+          "langchain_score": -0.019056324,
+          "manual_cosine": -0.0190563194097178,
+          "abs_diff": 4.590282199484763e-09,
+          "chunk_preview": "Y si el dia esta feo, no te preocupes, la mitad de nuestras canchas son techadas, brindand"
+        },
+        {
+          "point_id": "d0b64956-128c-4a49-9f43-6dd82d45f9df",
+          "langchain_score": -0.07081768,
+          "manual_cosine": -0.07081766748667308,
+          "abs_diff": 1.2513326916319123e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        }
+      ]
+    },
+    {
+      "group": "absurd",
+      "question": "Pasame una receta de lasaña de verdura",
+      "max_score": 0.15935999,
+      "hits": [
+        {
+          "point_id": "ed231f4c-2bc1-4b1e-bc48-ea3f452eae17",
+          "langchain_score": 0.15935999,
+          "manual_cosine": 0.15935998250443215,
+          "abs_diff": 7.495567860837937e-09,
+          "chunk_preview": "Si queres ser parte de la organizacio de un torneo de futbol y nos seleccionas como una de"
+        },
+        {
+          "point_id": "3cf2ec93-ec2a-47c2-aea5-3bcfc21deb13",
+          "langchain_score": 0.090969205,
+          "manual_cosine": 0.09096919428877626,
+          "abs_diff": 1.0711223741299847e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "d0b64956-128c-4a49-9f43-6dd82d45f9df",
+          "langchain_score": 0.06793275,
+          "manual_cosine": 0.06793274003932635,
+          "abs_diff": 9.960673647002594e-09,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "32c7d989-91a6-4129-b991-8961f898ac0b",
+          "langchain_score": 0.04365755,
+          "manual_cosine": 0.04365754906040972,
+          "abs_diff": 9.395902805797718e-10,
+          "chunk_preview": "- \"El área para familias y niños es fantástica, mis hijos siempre quieren volver.\" – Laura"
+        },
+        {
+          "point_id": "d727a581-49d6-4c00-abdc-412881dbc8ef",
+          "langchain_score": 0.0105511965,
+          "manual_cosine": 0.010551195524681173,
+          "abs_diff": 9.75318827436955e-10,
+          "chunk_preview": "Y si el dia esta feo, no te preocupes, la mitad de nuestras canchas son techadas, brindand"
+        }
+      ]
+    },
+    {
+      "group": "absurd",
+      "question": "¿Cómo se calcula la derivada de x al cuadrado?",
+      "max_score": 0.05410946,
+      "hits": [
+        {
+          "point_id": "32c7d989-91a6-4129-b991-8961f898ac0b",
+          "langchain_score": 0.05410946,
+          "manual_cosine": 0.05410945828680868,
+          "abs_diff": 1.7131913179757596e-09,
+          "chunk_preview": "- \"El área para familias y niños es fantástica, mis hijos siempre quieren volver.\" – Laura"
+        },
+        {
+          "point_id": "d727a581-49d6-4c00-abdc-412881dbc8ef",
+          "langchain_score": 0.031729177,
+          "manual_cosine": 0.03172918182335285,
+          "abs_diff": 4.823352856009322e-09,
+          "chunk_preview": "Y si el dia esta feo, no te preocupes, la mitad de nuestras canchas son techadas, brindand"
+        },
+        {
+          "point_id": "d0b64956-128c-4a49-9f43-6dd82d45f9df",
+          "langchain_score": 0.016733121,
+          "manual_cosine": 0.01673312054604813,
+          "abs_diff": 4.539518691504263e-10,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "ed231f4c-2bc1-4b1e-bc48-ea3f452eae17",
+          "langchain_score": -0.0003077858,
+          "manual_cosine": -0.0003077893499563369,
+          "abs_diff": 3.549956336919638e-09,
+          "chunk_preview": "Si queres ser parte de la organizacio de un torneo de futbol y nos seleccionas como una de"
+        },
+        {
+          "point_id": "3cf2ec93-ec2a-47c2-aea5-3bcfc21deb13",
+          "langchain_score": -0.0061775814,
+          "manual_cosine": -0.006177582041968296,
+          "abs_diff": 6.419682962305329e-10,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        }
+      ]
+    }
+  ]
+}

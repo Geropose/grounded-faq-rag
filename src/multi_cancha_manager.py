@@ -66,10 +66,8 @@ class MultiCanchaManager:
             logger.info(f"Agregando cancha: {nombre_cancha}")
             
             # Crear sistema RAG para esta cancha
-            sistema = CanchaRAGSystem(
-                collection_name=collection_name,
-                similarity_threshold=0.65
-            )
+            # Umbral y chunking: los valores por defecto de CanchaRAGSystem.
+            sistema = CanchaRAGSystem(collection_name=collection_name)
             
             # Cargar documento
             sistema.load_and_index_document(archivo_info, recreate_collection=recrear)
@@ -126,10 +124,7 @@ class MultiCanchaManager:
     def _cargar_cancha(self, nombre_cancha: str):
         """Carga una cancha desde la configuración."""
         info = self.config["canchas"][nombre_cancha]
-        sistema = CanchaRAGSystem(
-            collection_name=info["collection_name"],
-            similarity_threshold=0.65
-        )
+        sistema = CanchaRAGSystem(collection_name=info["collection_name"])
         self.sistemas[nombre_cancha] = sistema
     
     def consultar(self, nombre_cancha: str, pregunta: str) -> str:

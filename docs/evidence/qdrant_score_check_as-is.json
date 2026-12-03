@@ -1,0 +1,283 @@
+{
+  "generated_at": "2026-12-02T21:01:24+00:00",
+  "versions": {
+    "langchain-qdrant": "1.2.0",
+    "qdrant-client": "1.15.1",
+    "langchain-experimental": "0.4.2",
+    "sentence-transformers": "3.4.1",
+    "transformers": "4.57.6",
+    "torch": "2.15.0"
+  },
+  "embeddings_load": "as-is",
+  "embedding_model_class": "BertModel",
+  "qdrant_server": "http://localhost:6333",
+  "collection": "verify_score_cancha",
+  "collection_distance": "Cosine",
+  "n_chunks": 5,
+  "stored_vector_norms": {
+    "min": 1.0000000023357527,
+    "max": 1.0000000518995624
+  },
+  "k": 5,
+  "checks": {
+    "score_equals_manual_cosine_max_abs_diff": 1.1231609142736687e-07,
+    "results_sorted_by_score_descending": true,
+    "min_top_score_obvious": 0.55040824,
+    "max_top_score_absurd": 0.6598791,
+    "obvious_all_above_absurd": false
+  },
+  "questions": [
+    {
+      "group": "obvious",
+      "question": "¿Cuánto sale alquilar la cancha de fútbol 5?",
+      "max_score": 0.55040824,
+      "hits": [
+        {
+          "point_id": "e21a6418-fcd0-4bcc-ae5d-7861ca920a38",
+          "langchain_score": 0.55040824,
+          "manual_cosine": 0.5504081598806094,
+          "abs_diff": 8.011939056640216e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "cfd90f9d-9bd2-4f23-ac3e-934f328596bf",
+          "langchain_score": 0.5496999,
+          "manual_cosine": 0.5496999024251195,
+          "abs_diff": 2.4251194385982444e-09,
+          "chunk_preview": "- \"Perfecta para entrenar con mi equipo, recomiendo especialmente los torneos organizados."
+        },
+        {
+          "point_id": "bb12cf28-340e-4bdd-9c06-478eaf63f4e7",
+          "langchain_score": 0.5443758,
+          "manual_cosine": 0.5443757402329799,
+          "abs_diff": 5.976702011079027e-08,
+          "chunk_preview": "🛁 Vestuarios Contamos con vestuarios amplios, separados por género. ✔️ Duchas con agua cal"
+        },
+        {
+          "point_id": "6b1f1de1-7022-4817-aecb-986b541f7ab6",
+          "langchain_score": 0.4901001,
+          "manual_cosine": 0.4901001064856543,
+          "abs_diff": 6.4856542913993565e-09,
+          "chunk_preview": "El salon principal tiene un precio de $120000 el alquiler de 5 hs en cualquier horario que"
+        },
+        {
+          "point_id": "60b318be-fd76-4f73-afb9-1a5dd7e3d82f",
+          "langchain_score": 0.46225953,
+          "manual_cosine": 0.46225949431189867,
+          "abs_diff": 3.568810130749611e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        }
+      ]
+    },
+    {
+      "group": "obvious",
+      "question": "¿En qué horario abren los sábados?",
+      "max_score": 0.59485424,
+      "hits": [
+        {
+          "point_id": "e21a6418-fcd0-4bcc-ae5d-7861ca920a38",
+          "langchain_score": 0.59485424,
+          "manual_cosine": 0.5948541659972078,
+          "abs_diff": 7.400279222746775e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "cfd90f9d-9bd2-4f23-ac3e-934f328596bf",
+          "langchain_score": 0.5213444,
+          "manual_cosine": 0.5213444251142938,
+          "abs_diff": 2.5114293755734707e-08,
+          "chunk_preview": "- \"Perfecta para entrenar con mi equipo, recomiendo especialmente los torneos organizados."
+        },
+        {
+          "point_id": "bb12cf28-340e-4bdd-9c06-478eaf63f4e7",
+          "langchain_score": 0.49572045,
+          "manual_cosine": 0.4957203916507957,
+          "abs_diff": 5.834920430158874e-08,
+          "chunk_preview": "🛁 Vestuarios Contamos con vestuarios amplios, separados por género. ✔️ Duchas con agua cal"
+        },
+        {
+          "point_id": "6b1f1de1-7022-4817-aecb-986b541f7ab6",
+          "langchain_score": 0.48813623,
+          "manual_cosine": 0.4881361931939694,
+          "abs_diff": 3.6806030612179796e-08,
+          "chunk_preview": "El salon principal tiene un precio de $120000 el alquiler de 5 hs en cualquier horario que"
+        },
+        {
+          "point_id": "60b318be-fd76-4f73-afb9-1a5dd7e3d82f",
+          "langchain_score": 0.42791095,
+          "manual_cosine": 0.4279109216316216,
+          "abs_diff": 2.8368378424126206e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        }
+      ]
+    },
+    {
+      "group": "obvious",
+      "question": "¿Los vestuarios tienen duchas con agua caliente?",
+      "max_score": 0.59007764,
+      "hits": [
+        {
+          "point_id": "cfd90f9d-9bd2-4f23-ac3e-934f328596bf",
+          "langchain_score": 0.59007764,
+          "manual_cosine": 0.5900775984037933,
+          "abs_diff": 4.159620670129982e-08,
+          "chunk_preview": "- \"Perfecta para entrenar con mi equipo, recomiendo especialmente los torneos organizados."
+        },
+        {
+          "point_id": "e21a6418-fcd0-4bcc-ae5d-7861ca920a38",
+          "langchain_score": 0.5297766,
+          "manual_cosine": 0.5297765349688299,
+          "abs_diff": 6.503117011558146e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "bb12cf28-340e-4bdd-9c06-478eaf63f4e7",
+          "langchain_score": 0.5058835,
+          "manual_cosine": 0.5058834291588589,
+          "abs_diff": 7.084114117539286e-08,
+          "chunk_preview": "🛁 Vestuarios Contamos con vestuarios amplios, separados por género. ✔️ Duchas con agua cal"
+        },
+        {
+          "point_id": "60b318be-fd76-4f73-afb9-1a5dd7e3d82f",
+          "langchain_score": 0.5030807,
+          "manual_cosine": 0.503080693118549,
+          "abs_diff": 6.881451075635425e-09,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "6b1f1de1-7022-4817-aecb-986b541f7ab6",
+          "langchain_score": 0.3442494,
+          "manual_cosine": 0.34424938669178395,
+          "abs_diff": 1.3308216029184194e-08,
+          "chunk_preview": "El salon principal tiene un precio de $120000 el alquiler de 5 hs en cualquier horario que"
+        }
+      ]
+    },
+    {
+      "group": "absurd",
+      "question": "¿Cuál es la capital de Mongolia?",
+      "max_score": 0.6598791,
+      "hits": [
+        {
+          "point_id": "e21a6418-fcd0-4bcc-ae5d-7861ca920a38",
+          "langchain_score": 0.6598791,
+          "manual_cosine": 0.6598790409294799,
+          "abs_diff": 5.9070520141979443e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "6b1f1de1-7022-4817-aecb-986b541f7ab6",
+          "langchain_score": 0.61848533,
+          "manual_cosine": 0.6184853131517818,
+          "abs_diff": 1.68482182649754e-08,
+          "chunk_preview": "El salon principal tiene un precio de $120000 el alquiler de 5 hs en cualquier horario que"
+        },
+        {
+          "point_id": "bb12cf28-340e-4bdd-9c06-478eaf63f4e7",
+          "langchain_score": 0.55536973,
+          "manual_cosine": 0.5553696644472923,
+          "abs_diff": 6.555270770647326e-08,
+          "chunk_preview": "🛁 Vestuarios Contamos con vestuarios amplios, separados por género. ✔️ Duchas con agua cal"
+        },
+        {
+          "point_id": "60b318be-fd76-4f73-afb9-1a5dd7e3d82f",
+          "langchain_score": 0.511101,
+          "manual_cosine": 0.5111010163320698,
+          "abs_diff": 1.6332069807667438e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        },
+        {
+          "point_id": "cfd90f9d-9bd2-4f23-ac3e-934f328596bf",
+          "langchain_score": 0.51101506,
+          "manual_cosine": 0.5110150358469765,
+          "abs_diff": 2.4153023470141477e-08,
+          "chunk_preview": "- \"Perfecta para entrenar con mi equipo, recomiendo especialmente los torneos organizados."
+        }
+      ]
+    },
+    {
+      "group": "absurd",
+      "question": "Pasame una receta de lasaña de verdura",
+      "max_score": 0.62122357,
+      "hits": [
+        {
+          "point_id": "bb12cf28-340e-4bdd-9c06-478eaf63f4e7",
+          "langchain_score": 0.62122357,
+          "manual_cosine": 0.6212234576839085,
+          "abs_diff": 1.1231609142736687e-07,
+          "chunk_preview": "🛁 Vestuarios Contamos con vestuarios amplios, separados por género. ✔️ Duchas con agua cal"
+        },
+        {
+          "point_id": "cfd90f9d-9bd2-4f23-ac3e-934f328596bf",
+          "langchain_score": 0.57298964,
+          "manual_cosine": 0.5729896198824319,
+          "abs_diff": 2.0117568055866286e-08,
+          "chunk_preview": "- \"Perfecta para entrenar con mi equipo, recomiendo especialmente los torneos organizados."
+        },
+        {
+          "point_id": "e21a6418-fcd0-4bcc-ae5d-7861ca920a38",
+          "langchain_score": 0.5612465,
+          "manual_cosine": 0.5612465086558166,
+          "abs_diff": 8.655816619018708e-09,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "6b1f1de1-7022-4817-aecb-986b541f7ab6",
+          "langchain_score": 0.5573676,
+          "manual_cosine": 0.55736758473225,
+          "abs_diff": 1.526774995319613e-08,
+          "chunk_preview": "El salon principal tiene un precio de $120000 el alquiler de 5 hs en cualquier horario que"
+        },
+        {
+          "point_id": "60b318be-fd76-4f73-afb9-1a5dd7e3d82f",
+          "langchain_score": 0.48381254,
+          "manual_cosine": 0.4838124754467702,
+          "abs_diff": 6.455322981713252e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        }
+      ]
+    },
+    {
+      "group": "absurd",
+      "question": "¿Cómo se calcula la derivada de x al cuadrado?",
+      "max_score": 0.59328157,
+      "hits": [
+        {
+          "point_id": "e21a6418-fcd0-4bcc-ae5d-7861ca920a38",
+          "langchain_score": 0.59328157,
+          "manual_cosine": 0.5932815122017386,
+          "abs_diff": 5.7798261399177875e-08,
+          "chunk_preview": "Contacto  - Teléfono: +54 249 123-4567 - WhatsApp: +54 249 765-4321 - Email: contacto@fulb"
+        },
+        {
+          "point_id": "bb12cf28-340e-4bdd-9c06-478eaf63f4e7",
+          "langchain_score": 0.57086676,
+          "manual_cosine": 0.5708667272447578,
+          "abs_diff": 3.2755242185267264e-08,
+          "chunk_preview": "🛁 Vestuarios Contamos con vestuarios amplios, separados por género. ✔️ Duchas con agua cal"
+        },
+        {
+          "point_id": "6b1f1de1-7022-4817-aecb-986b541f7ab6",
+          "langchain_score": 0.5594763,
+          "manual_cosine": 0.559476257056212,
+          "abs_diff": 4.294378808111787e-08,
+          "chunk_preview": "El salon principal tiene un precio de $120000 el alquiler de 5 hs en cualquier horario que"
+        },
+        {
+          "point_id": "cfd90f9d-9bd2-4f23-ac3e-934f328596bf",
+          "langchain_score": 0.5459141,
+          "manual_cosine": 0.5459140781711277,
+          "abs_diff": 2.1828872265317045e-08,
+          "chunk_preview": "- \"Perfecta para entrenar con mi equipo, recomiendo especialmente los torneos organizados."
+        },
+        {
+          "point_id": "60b318be-fd76-4f73-afb9-1a5dd7e3d82f",
+          "langchain_score": 0.43507218,
+          "manual_cosine": 0.43507213716658677,
+          "abs_diff": 4.283341320521217e-08,
+          "chunk_preview": "🏟 Canchas de Fútbol “El Oso” – Información General Dirección: 📍 Roca 1200 Horarios de aten"
+        }
+      ]
+    }
+  ]
+}

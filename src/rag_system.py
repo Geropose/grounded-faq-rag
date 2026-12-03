@@ -12,7 +12,9 @@ from qdrant_client.models import Distance, VectorParams
 from langchain_community.document_loaders import TextLoader, PDFPlumberLoader
 from langchain_experimental.text_splitter import SemanticChunker
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain.prompts import ChatPromptTemplate
+# langchain_core, no langchain.prompts: langchain 1.x eliminó ese módulo y
+# requirements.txt no fija versión (verificado 2026-12-02 con langchain 1.5.2).
+from langchain_core.prompts import ChatPromptTemplate
 from dotenv import load_dotenv
 
 # Configurar logging
@@ -22,8 +24,21 @@ logger = logging.getLogger(__name__)
 # Cargar variables de entorno
 load_dotenv()
 
-# Dimensión de jinaai/jina-embeddings-v2-base-es
+# Modelo de embeddings. Necesita trust_remote_code: sin eso, transformers carga
+# un BertModel genérico con capas inicializadas al azar y los scores no sirven
+# (ver docs/evidence/QDRANT_SCORE_CHECK.md). Las dos revisiones quedan fijadas
+# porque trust_remote_code ejecuta código del repo del modelo.
+EMBEDDING_MODEL = "jinaai/jina-embeddings-v2-base-es"
+JINA_MODEL_REVISION = "8e2d780d8fd38f81ca9123ee28e4c5a968aaf21e"  # jinaai/jina-embeddings-v2-base-es
+JINA_CODE_REVISION = "d7eb81eb85ad2ef05cf3954e614c4fb6c9a898ce"   # jinaai/jina-bert-v2-qk-devlin-norm-1e-2
 EMBEDDING_DIM = 768
+
+# Configuración por defecto, elegida en el split dev de evals/questions.jsonl
+# con scripts/eval_gate.py (criterio y resultados en docs/EVALUATION.md). Es el
+# único lugar donde se define: main.py y MultiCanchaManager usan estos valores.
+DEFAULT_SIMILARITY_THRESHOLD = 0.55
+DEFAULT_CHUNKING = "line"
+CHUNKINGS = ("line", "semantic")
 
 # Respuestas fijas: el sistema nunca improvisa cuando no puede responder con
 # fundamento en el contexto recuperado.
@@ -32,6 +47,7 @@ NO_INFO_MESSAGE = (
     "¿Te puedo ayudar con algo más sobre la cancha?"
 )
 ERROR_MESSAGE = "Disculpá, hubo un error procesando tu consulta. Por favor, intentá de nuevo."
+LANGUAGE_GUARD_MESSAGE = "Disculpá, hubo un error procesando tu consulta. ¿Podrías reformularla?"
 
 # Marcadores de inglés. Se comparan como palabras completas (\b) y se exige más
 # de una coincidencia distinta: buscarlos como substring produce falsos positivos
@@ -50,6 +66,36 @@ def _looks_like_english(text: str) -> bool:
     return len(matches) >= _MIN_ENGLISH_MARKERS
 
 
+def split_documents(docs: list, chunking: str, embeddings=None) -> list:
+    """
+    Divide los documentos cargados en chunks.
+
+    line:     un chunk por línea no vacía. Es la estrategia que mejor separó
+              preguntas contestables de fuera de dominio en el eval (ver
+              docs/EVALUATION.md). Contra: un título ("Formas de pago:") queda
+              separado de los ítems que lo siguen.
+    semantic: SemanticChunker por distancia entre oraciones (la estrategia
+              original del proyecto); produce pocos chunks largos.
+    """
+    from langchain_core.documents import Document
+
+    if chunking == "line":
+        return [
+            Document(page_content=line.strip(), metadata=dict(doc.metadata))
+            for doc in docs
+            for line in doc.page_content.splitlines()
+            if line.strip()
+        ]
+    if chunking == "semantic":
+        splitter = SemanticChunker(
+            embeddings,
+            breakpoint_threshold_amount=70,
+            breakpoint_threshold_type="percentile",
+        )
+        return splitter.split_documents(docs)
+    raise ValueError(f"chunking desconocido: {chunking!r}; opciones: {CHUNKINGS}")
+
+
 class CanchaRAGSystem:
     """
     Sistema RAG para gestionar información de canchas de fútbol.
@@ -59,17 +105,22 @@ class CanchaRAGSystem:
     def __init__(self,
                  collection_name: str = "cancha_info",
                  qdrant_url: str = "http://localhost:6333",
-                 similarity_threshold: float = 0.7):
+                 similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
+                 chunking: str = DEFAULT_CHUNKING):
         """
         Inicializa el sistema RAG.
 
         Args:
             collection_name: Nombre de la colección en Qdrant
             qdrant_url: URL del servidor Qdrant
-            similarity_threshold: Umbral mínimo de similitud para considerar un resultado relevante
+            similarity_threshold: Umbral mínimo de similitud (coseno) para considerar un resultado relevante
+            chunking: Estrategia de división del documento ("line" o "semantic")
         """
+        if chunking not in CHUNKINGS:
+            raise ValueError(f"chunking desconocido: {chunking!r}; opciones: {CHUNKINGS}")
         self.collection_name = collection_name
         self.similarity_threshold = similarity_threshold
+        self.chunking = chunking
 
         # Configurar API keys
         self.api_key_cohere = os.getenv("SECRET_KEY_COHERE", "").strip()
@@ -85,8 +136,14 @@ class CanchaRAGSystem:
 
         # Inicializar embeddings con modelo español
         self.embeddings = HuggingFaceEmbeddings(
-            model_name="jinaai/jina-embeddings-v2-base-es",
-            model_kwargs={'device': 'cpu'},
+            model_name=EMBEDDING_MODEL,
+            model_kwargs={
+                'device': 'cpu',
+                'trust_remote_code': True,
+                'revision': JINA_MODEL_REVISION,
+                'model_kwargs': {'code_revision': JINA_CODE_REVISION},
+                'config_kwargs': {'code_revision': JINA_CODE_REVISION},
+            },
             encode_kwargs={'normalize_embeddings': True}
         )
 
@@ -172,15 +229,7 @@ CONTEXTO DISPONIBLE:
         # Cargar documento
         docs = loader.load()
 
-        # Dividir en chunks semánticos. El corte se decide por distancia entre
-        # embeddings de oraciones consecutivas, no por cantidad de caracteres:
-        # mantiene junta la información de un mismo tema (precios, horarios).
-        text_splitter = SemanticChunker(
-            self.embeddings,
-            breakpoint_threshold_amount=70,
-            breakpoint_threshold_type="percentile"
-        )
-        chunks = text_splitter.split_documents(docs)
+        chunks = split_documents(docs, self.chunking, self.embeddings)
 
         logger.info(f"Documento dividido en {len(chunks)} chunks")
 
@@ -268,7 +317,7 @@ CONTEXTO DISPONIBLE:
             # Post-filtros sobre la respuesta del modelo
             if _looks_like_english(answer):
                 logger.warning("Posible respuesta en inglés detectada")
-                return "Disculpá, hubo un error procesando tu consulta. ¿Podrías reformularla?"
+                return LANGUAGE_GUARD_MESSAGE
 
             if not self.validate_response(answer, question):
                 return NO_INFO_MESSAGE

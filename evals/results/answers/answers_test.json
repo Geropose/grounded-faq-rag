@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-03T13:40:29+00:00",
+  "split": "test",
+  "model": "command-r-plus-08-2024",
+  "chunking": "line",
+  "threshold": 0.55,
+  "n_questions": 25,
+  "n_passed_gate": 9,
+  "answerable_passed_gate": 8,
+  "answerable_verdicts": {
+    "correct": 7,
+    "wrongly_abstained": 1
+  },
+  "key_accuracy": 0.875,
+  "ood_passed_gate": 1,
+  "ood_verdicts": {
+    "correct_abstention": 1
+  },
+  "outcomes": {
+    "answered": 7,
+    "model_abstained": 2
+  },
+  "language_guard_blocks": 0,
+  "hedging_guard_blocks": 0,
+  "latency_s": {
+    "median": 3.9705598000000464,
+    "max": 5.744666499999994
+  },
+  "cost_usd": {
+    "total": 0.0117275,
+    "per_question_mean": 0.0013030555555555556,
+    "price_per_m": {
+      "input": 2.5,
+      "output": 10.0
+    },
+    "note": "estimación con precio de lista, no factura"
+  },
+  "tokens_missing": 0
+}

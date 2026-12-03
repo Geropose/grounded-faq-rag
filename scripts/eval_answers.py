@@ -13,6 +13,7 @@ de que actúen los filtros de idioma y de frases de duda.
 Uso:
     python scripts/eval_answers.py --split test
     python scripts/eval_answers.py --split dev
+    python scripts/eval_answers.py --split test --from-saved   # sin Qdrant ni Cohere: rehace el resumen
 
 Salidas en evals/results/answers/:
     answers_raw_<split>.jsonl      crudo: contexto, salida del modelo, respuesta final, tokens, latencia
@@ -33,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from evals.answer_metrics import (  # noqa: E402
-    PRICE_INPUT_PER_M, PRICE_OUTPUT_PER_M, classify, contains_key, cost_usd, score,
+    PRICE_INPUT_PER_M, PRICE_OUTPUT_PER_M, classify, contains_key, cost_usd, end_to_end, score,
 )
 
 QUESTIONS = ROOT / "evals" / "questions.jsonl"
@@ -75,13 +76,28 @@ class RecordingModel:
         return resp
 
 
+def read_jsonl(path: Path) -> list:
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=("dev", "test"), required=True)
     parser.add_argument("--qdrant-url", default="http://localhost:6333")
     parser.add_argument("--sleep", type=float, default=3.5,
                         help="pausa entre llamadas al modelo (las claves trial tienen límite por minuto)")
+    parser.add_argument("--from-saved", action="store_true",
+                        help="no llama a Qdrant ni a Cohere: recalcula el resumen (.json/.md) desde "
+                             "answers_raw_<split>.jsonl y answers_scored_<split>.jsonl ya guardados")
     args = parser.parse_args()
+
+    if args.from_saved:
+        prev = json.loads((OUT / f"answers_{args.split}.json").read_text(encoding="utf-8"))
+        raw_rows = read_jsonl(OUT / f"answers_raw_{args.split}.jsonl")
+        scored_rows = read_jsonl(OUT / f"answers_scored_{args.split}.jsonl")
+        run_meta = {k: prev[k] for k in ("generated_at", "model", "chunking", "threshold")}
+        write_summary(args.split, raw_rows, scored_rows, run_meta)
+        return 0
 
     sel = json.loads((RESULTS / "selection.json").read_text(encoding="utf-8"))
     chunking, threshold = sel["selected_chunking"], sel["selected_threshold"]
@@ -132,15 +148,28 @@ def main() -> int:
     dump(f"answers_raw_{args.split}.jsonl", raw_rows)
     dump(f"answers_scored_{args.split}.jsonl", scored_rows)
 
+    run_meta = {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "model": model_name, "chunking": chunking, "threshold": threshold}
+    write_summary(args.split, raw_rows, scored_rows, run_meta)
+    return 0
+
+
+def write_summary(split: str, raw_rows: list, scored_rows: list, run_meta: dict) -> None:
+    """Escribe answers_<split>.json y .md a partir de las filas por pregunta."""
+    generated_at, model_name = run_meta["generated_at"], run_meta["model"]
+    chunking, threshold = run_meta["chunking"], run_meta["threshold"]
     called = [(r, s) for r, s in zip(raw_rows, scored_rows) if r["model_called"]]
     ans = [s for _, s in called if s["group"] != "out_of_domain"]
     ood = [s for _, s in called if s["group"] == "out_of_domain"]
     lat = [r["model_latency_s"] for r, _ in called if r["model_latency_s"] is not None]
     costs = [s["cost_usd"] for _, s in called if s["cost_usd"] is not None]
     summary = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "split": args.split, "model": model_name, "chunking": chunking, "threshold": threshold,
-        "n_questions": len(questions), "n_passed_gate": len(called),
+        "generated_at": generated_at,
+        "summary_written_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "split": split, "model": model_name, "chunking": chunking, "threshold": threshold,
+        "n_questions": len(scored_rows), "n_passed_gate": len(called),
+        # Gate + modelo + guards, sobre todas las preguntas del split.
+        "end_to_end": end_to_end(scored_rows),
         "answerable_passed_gate": len(ans),
         "answerable_verdicts": dict(Counter(s["verdict"] for s in ans)),
         "key_accuracy": (sum(s["verdict"] == "correct" for s in ans) / len(ans)) if ans else None,
@@ -155,11 +184,22 @@ def main() -> int:
                      "note": "estimación con precio de lista, no factura"} if costs else None,
         "tokens_missing": sum(r["input_tokens"] is None for r, _ in called),
     }
-    (OUT / f"answers_{args.split}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / f"answers_{split}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    md = [f"# Respuestas — {args.split}", "",
-          f"Generado por `scripts/eval_answers.py --split {args.split}` el {summary['generated_at']}. "
+    e2e = summary["end_to_end"]
+    a_all, o = e2e["answerable_all"], e2e["out_of_domain"]
+    md = [f"# Respuestas — {split}", "",
+          f"Generado por `scripts/eval_answers.py --split {split}` el {generated_at}"
+          f" (resumen escrito el {summary['summary_written_at']}). "
           f"Modelo `{model_name}`, chunking `{chunking}`, umbral {threshold:.2f}.", "",
+          "## De punta a punta (gate + modelo + guards, todas las preguntas del split)", "",
+          f"- Contestables con el dato correcto: {a_all['correct']}/{a_all['total']} "
+          f"(answerable {e2e['answerable']['correct']}/{e2e['answerable']['total']}, "
+          f"answerable_hard {e2e['answerable_hard']['correct']}/{e2e['answerable_hard']['total']})",
+          f"- Fuera de dominio que terminaron sin dato: {o['no_answer']}/{o['total']} "
+          f"(gate {o['stopped_by_gate']}, modelo {o['model_abstained']}, guard {o['blocked_by_guard']}; "
+          f"respondidas, a revisar a mano: {o['answered_needs_review']})", "",
+          "## Por pregunta", "",
           "| id | grupo | gate | qué pasó | veredicto | dato en salida cruda | latencia (s) | respuesta final |",
           "|---|---|---|---|---|---|---|---|"]
     for r, s in zip(raw_rows, scored_rows):
@@ -168,11 +208,11 @@ def main() -> int:
         md.append(f"| {r['id']} | {r['group']} | {'pasa' if r['model_called'] else 'rechaza'} | {s['outcome']} "
                   f"| {s['verdict']} | {s['key_in_raw'] if s['key_in_raw'] is not None else ''} | {lat_s} "
                   f"| {fa[:160]} |")
-    md += ["", "```json", json.dumps({k: v for k, v in summary.items() if k != "generated_at"},
+    md += ["", "```json", json.dumps({k: v for k, v in summary.items()
+                                      if k not in ("generated_at", "summary_written_at")},
                                      ensure_ascii=False, indent=2), "```", ""]
-    (OUT / f"answers_{args.split}.md").write_text("\n".join(md), encoding="utf-8")
+    (OUT / f"answers_{split}.md").write_text("\n".join(md), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
 
 
 if __name__ == "__main__":

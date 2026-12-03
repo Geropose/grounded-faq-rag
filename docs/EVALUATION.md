@@ -104,11 +104,14 @@ Sources: [`evals/results/answers/answers_test.md`](../evals/results/answers/answ
 - The cost is an estimate from Cohere's list price (USD 2.50 / 10.00 per million input / output tokens) and token counts the API reported for every call. It is not taken from an invoice; the run used a free trial key.
 - Latency was measured on one machine with a trial key. The three slow dev calls (12–21 s) are probably trial-key queueing; that has not been verified.
 
-**End to end on test**, counting gate and model together:
+**End to end**, counting gate, model and guards over every question in the split (the `end_to_end` block of `answers_<split>.json`):
 
-- **7 of 17** answerable questions got a correct answer.
-- **8 of 8** out-of-domain questions ended in an abstention: 7 at the gate, 1 by the model.
-- **No invented fact reached the user** on test. All 9 test answers that reached the model were read by hand. Each fact they state is in the document. a21 adds promotional filler ("vivir una experiencia única"), but no new fact.
+| Split | Answerable with the correct fact | direct · indirect | Out-of-domain ending without an answer | gate · model · guard |
+|---|---|---|---|---|
+| **test** | **7/17** | 7/10 · 0/7 | **8/8** | 7 · 1 · 0 |
+| dev | 13/24 | 9/14 · 4/10 | 11/11 | 11 · 0 · 0 |
+
+**No invented fact reached the user** on test. All 9 test answers that reached the model were read by hand. Each fact they state is in the document. a21 adds promotional filler ("vivir una experiencia única"), but no new fact.
 
 ## 6. Where it fails
 
@@ -135,6 +138,7 @@ python scripts/eval_gate.py select                         # apply the criterion
 python scripts/eval_gate.py test                           # once; refuses to overwrite without --force
 python scripts/eval_answers.py --split test                # calls Cohere (about 9 calls)
 python scripts/eval_answers.py --split dev                 # calls Cohere (about 16 calls)
+python scripts/eval_answers.py --split test --from-saved   # rebuild a summary from saved rows; no Qdrant or Cohere
 pytest tests/test_eval_harness.py                          # harness logic; no Qdrant, models or keys
 ```
 

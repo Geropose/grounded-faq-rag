@@ -90,6 +90,38 @@ def score(group: str, outcome: str, final: str, variants: Iterable[str]) -> str:
     return "correct" if contains_key(final, variants) else "missing_key"
 
 
+ANSWERABLE_GROUPS = ("answerable", "answerable_hard")
+# Veredictos con los que una pregunta fuera de dominio termina sin que el
+# usuario reciba un dato: la frenó el gate, el modelo se abstuvo, o un guard
+# reemplazó la salida por un mensaje fijo.
+OOD_NO_ANSWER_VERDICTS = ("gate_refused", "correct_abstention", "blocked_by_guard")
+
+
+def end_to_end(scored_rows: Iterable[dict]) -> dict:
+    """
+    Resultado de punta a punta (gate + modelo + guards) sobre TODAS las
+    preguntas del split, no solo las que pasaron el gate.
+    scored_rows: dicts con 'group' y 'verdict' (answers_scored_<split>.jsonl).
+    """
+    rows = list(scored_rows)
+    out = {}
+    for g in ANSWERABLE_GROUPS:
+        rs = [r for r in rows if r["group"] == g]
+        out[g] = {"total": len(rs), "correct": sum(r["verdict"] == "correct" for r in rs)}
+    ans = [r for r in rows if r["group"] in ANSWERABLE_GROUPS]
+    out["answerable_all"] = {"total": len(ans), "correct": sum(r["verdict"] == "correct" for r in ans)}
+    ood = [r for r in rows if r["group"] == "out_of_domain"]
+    out["out_of_domain"] = {
+        "total": len(ood),
+        "no_answer": sum(r["verdict"] in OOD_NO_ANSWER_VERDICTS for r in ood),
+        "stopped_by_gate": sum(r["verdict"] == "gate_refused" for r in ood),
+        "model_abstained": sum(r["verdict"] == "correct_abstention" for r in ood),
+        "blocked_by_guard": sum(r["verdict"] == "blocked_by_guard" for r in ood),
+        "answered_needs_review": sum(r["verdict"] == "answered_needs_review" for r in ood),
+    }
+    return out
+
+
 def cost_usd(input_tokens: Optional[int], output_tokens: Optional[int]) -> Optional[float]:
     if input_tokens is None or output_tokens is None:
         return None

@@ -1,6 +1,13 @@
 # Respuestas — test
 
-Generado por `scripts/eval_answers.py --split test` el 2026-12-03T13:40:29+00:00. Modelo `command-r-plus-08-2024`, chunking `line`, umbral 0.55.
+Generado por `scripts/eval_answers.py --split test` el 2026-12-03T13:40:29+00:00 (resumen escrito el 2026-12-03T14:27:20+00:00). Modelo `command-r-plus-08-2024`, chunking `line`, umbral 0.55.
+
+## De punta a punta (gate + modelo + guards, todas las preguntas del split)
+
+- Contestables con el dato correcto: 7/17 (answerable 7/10, answerable_hard 0/7)
+- Fuera de dominio que terminaron sin dato: 8/8 (gate 7, modelo 1, guard 0; respondidas, a revisar a mano: 0)
+
+## Por pregunta
 
 | id | grupo | gate | qué pasó | veredicto | dato en salida cruda | latencia (s) | respuesta final |
 |---|---|---|---|---|---|---|---|
@@ -38,6 +45,28 @@ Generado por `scripts/eval_answers.py --split test` el 2026-12-03T13:40:29+00:00
   "threshold": 0.55,
   "n_questions": 25,
   "n_passed_gate": 9,
+  "end_to_end": {
+    "answerable": {
+      "total": 10,
+      "correct": 7
+    },
+    "answerable_hard": {
+      "total": 7,
+      "correct": 0
+    },
+    "answerable_all": {
+      "total": 17,
+      "correct": 7
+    },
+    "out_of_domain": {
+      "total": 8,
+      "no_answer": 8,
+      "stopped_by_gate": 7,
+      "model_abstained": 1,
+      "blocked_by_guard": 0,
+      "answered_needs_review": 0
+    }
+  },
   "answerable_passed_gate": 8,
   "answerable_verdicts": {
     "correct": 7,

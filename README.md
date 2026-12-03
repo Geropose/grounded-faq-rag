@@ -39,8 +39,10 @@ Measured on 60 hand-written questions about the sample document, split 35 dev / 
 | Output guards fired (language / hedging) | 0 / 0 |
 | LLM latency, median | 3.97 s |
 | Estimated cost per LLM call (list price) | USD 0.0013 |
+| **End to end:** answerable questions answered with the correct fact | **7/17** (7/10 direct · 0/7 indirect) |
+| **End to end:** out-of-domain questions that ended without an answer | **8/8** (7 gate · 1 model) |
 
-End to end, 7 of 17 answerable test questions got a correct answer, and all 8 out-of-domain questions ended in an abstention. No invented fact reached the user on the test split. The main failure is caution: indirect phrasings ("¿Hay dónde dejar el auto?") are refused at the gate. On dev, one invented answer did get through ([details](docs/EVALUATION.md#6-where-it-fails)).
+On manual review, no invented fact reached the user on the test split. The main failure is caution: indirect phrasings ("¿Hay dónde dejar el auto?") are refused at the gate. On dev, one invented answer did get through ([details](docs/EVALUATION.md#6-where-it-fails)).
 
 Every figure comes from [`scripts/eval_gate.py`](scripts/eval_gate.py) and [`scripts/eval_answers.py`](scripts/eval_answers.py); the outputs, per question, are in [`evals/results/`](evals/results/).
 

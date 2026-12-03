@@ -136,6 +136,35 @@ class TestAnswerMetrics:
     def test_score(self, group, outcome, final, variants, expected):
         assert am.score(group, outcome, final, variants) == expected
 
+    def test_end_to_end_cuenta_todas_las_preguntas(self):
+        rows = [
+            {"group": "answerable", "verdict": "correct"},
+            {"group": "answerable", "verdict": "gate_refused"},
+            {"group": "answerable_hard", "verdict": "missing_key"},
+            {"group": "answerable_hard", "verdict": "correct"},
+            {"group": "out_of_domain", "verdict": "gate_refused"},
+            {"group": "out_of_domain", "verdict": "correct_abstention"},
+            {"group": "out_of_domain", "verdict": "blocked_by_guard"},
+            {"group": "out_of_domain", "verdict": "answered_needs_review"},
+        ]
+        e = am.end_to_end(rows)
+        assert e["answerable"] == {"total": 2, "correct": 1}
+        assert e["answerable_hard"] == {"total": 2, "correct": 1}
+        assert e["answerable_all"] == {"total": 4, "correct": 2}
+        o = e["out_of_domain"]
+        assert (o["total"], o["no_answer"]) == (4, 3)
+        assert (o["stopped_by_gate"], o["model_abstained"], o["blocked_by_guard"]) == (1, 1, 1)
+        assert o["answered_needs_review"] == 1
+
+    def test_end_to_end_publicado_coincide_con_filas_guardadas(self):
+        # El bloque end_to_end que cita el README sale de las filas por pregunta.
+        for split in ("test", "dev"):
+            d = ROOT / "evals" / "results" / "answers"
+            rows = [json.loads(l) for l in (d / f"answers_scored_{split}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+            summary = json.loads((d / f"answers_{split}.json").read_text(encoding="utf-8"))
+            assert summary["end_to_end"] == am.end_to_end(rows)
+            assert summary["n_questions"] == len(rows)
+
     def test_cost(self):
         assert am.cost_usd(1_000_000, 0) == pytest.approx(am.PRICE_INPUT_PER_M)
         assert am.cost_usd(0, 1_000_000) == pytest.approx(am.PRICE_OUTPUT_PER_M)

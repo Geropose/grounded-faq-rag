@@ -2,6 +2,10 @@
 
 A closed-domain RAG assistant for Spanish-language business FAQs, built so that it declines to answer instead of inventing prices, hours or services.
 
+![Two real terminal runs. First: "¿Cuánto sale la cancha de fútbol 5?" scores 0.672, at or above the 0.55 threshold, so the gate passes, the LLM is called and the answer gives the $8.000 price. Second: "¿Cuánto hay que dejar de seña para reservar?" scores 0.452, below 0.55, so the gate refuses, the LLM is not called and the fixed "no tengo esa información" message is returned.](docs/img/demo_runs.svg)
+
+<sub>Real output of [`scripts/capture_demo_runs.py`](scripts/capture_demo_runs.py) against the sample document. The second question is out of domain: the document says nothing about deposits.</sub>
+
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Status](https://img.shields.io/badge/Status-Prototype%20(archived)-lightgrey)
@@ -43,6 +47,10 @@ Measured on 60 hand-written questions about the sample document, split 35 dev / 
 | **End to end:** out-of-domain questions that ended without an answer | **8/8** (7 gate · 1 model) |
 
 On manual review, no invented fact reached the user on the test split. The main failure is caution: indirect phrasings ("¿Hay dónde dejar el auto?") are refused at the gate. On dev, one invented answer did get through ([details](docs/EVALUATION.md#6-where-it-fails)).
+
+![Threshold sweep on the dev split, line chunking. Left: maximum similarity score per question, by group, with the chosen 0.55 threshold as a dashed line — all out-of-domain questions fall below it, most answerable ones above, and the indirect ones spread on both sides. Right: share of each group that passes the gate as the threshold rises from 0.30 to 0.90; at 0.55 the out-of-domain line reaches 0% while about 86% of direct and 40% of indirect answerable questions still pass.](docs/img/threshold_sweep_dev.png)
+
+<sub>Dev split, from [`scripts/eval_gate.py`](scripts/eval_gate.py); regenerated from the saved scores by [`scripts/make_threshold_chart.py`](scripts/make_threshold_chart.py). Labels are in Spanish, as in the eval outputs.</sub>
 
 Every figure comes from [`scripts/eval_gate.py`](scripts/eval_gate.py) and [`scripts/eval_answers.py`](scripts/eval_answers.py); the outputs, per question, are in [`evals/results/`](evals/results/).
 

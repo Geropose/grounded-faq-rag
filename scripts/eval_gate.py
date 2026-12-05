@@ -161,10 +161,10 @@ def plot(records: list, rows, chosen: float, path: Path) -> None:
     for g in GROUPS:
         ax2.plot(ts, series[g], color=colors[g], linewidth=2, marker="o", markersize=5,
                  markeredgecolor="white", markeredgewidth=1.2, label=labels[g])
-        ax2.annotate(labels[g], (ts[0], series[g][0]), xytext=(-6, 0), textcoords="offset points",
-                     ha="right", va="center", fontsize=9, color=ink)
+    # Sin etiquetas directas al inicio de cada línea: answerable y
+    # answerable_hard arrancan las dos en 100% y se pisaban. La leyenda las nombra.
     ax2.axvline(chosen, color=ink, linewidth=1.5, linestyle="--")
-    ax2.set_xlim(ts[0] - 0.13, ts[-1] + 0.02)
+    ax2.set_xlim(ts[0] - 0.02, ts[-1] + 0.02)
     ax2.set_ylim(-0.03, 1.05)
     ax2.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax2.set_xlabel("umbral", color=ink2)
